@@ -1,8 +1,9 @@
 # NetPing 0.1.0
 
 CLI pemantauan jaringan untuk Debian 12, Python 3.11 dan XFCE Terminal.
-**Tahap 2 hanya memvalidasi konfigurasi dan menampilkan target.** Belum ada
-akses jaringan, deteksi rute, antarmuka curses, penulisan CSV atau instalasi.
+CLI Tahap 2 tetap memvalidasi konfigurasi dan menampilkan target. Backend
+Tahap 3 dapat dipanggil terpisah untuk satu probe. Deteksi rute, monitoring
+berulang, antarmuka curses, penulisan CSV dan instalasi belum tersedia.
 
 ## Jalankan dari akar proyek
 
@@ -39,3 +40,29 @@ hostname ASCII (punycode untuk IDN). Validasi sintaks tidak memeriksa DNS.
 
 Instalasi zipapp ke `~/.local/bin/netping` dan uninstall direncanakan pada
 Tahap 10–12. Lihat [arsitektur](docs/architecture.md) dan [roadmap](docs/roadmap.md).
+
+## Uji manual Tahap 3
+
+Dari akar proyek di XFCE Terminal, contoh ini mengirim satu ping per alamat
+menggunakan iputils. Untuk menguji gateway, ganti salah satu target dengan
+alamat gateway aktif dari `ip route show default`. Hostname memerlukan DNS.
+
+```sh
+PYTHONPATH=src python3 -B - 127.0.0.1 ::1 1.1.1.1 8.8.8.8 <<'PY'
+import asyncio
+from netping.cli import parse_args
+from netping.ping import ping_once
+
+async def main():
+    config = parse_args()
+    for target in config.hosts:
+        result = await ping_once(target, config)
+        print(result, "loss_eligible=", result.loss_eligible)
+
+asyncio.run(main())
+PY
+```
+
+Periksa status, exit_code, sent dan loss_eligible. Kolom terakhir adalah
+properti Python yang dapat dibaca dengan `result.loss_eligible`.
+Jika ICMP dibatasi, pertahankan konfigurasi sistem dan catat pesan error.

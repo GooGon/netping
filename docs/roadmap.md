@@ -1,7 +1,32 @@
 # Roadmap NetPing 0.1.0
 
-Tahap 1 selesai dan disetujui. Tahap 2 selesai untuk review. Tahap 3–12
-belum dikerjakan. Tunggu persetujuan sebelum memulai Tahap 3.
+Tahap 1, 2, 2.1 dan implementasi teknis Tahap 3 disetujui oleh Project Owner.
+Tahap 4–12 belum dimulai. Tunggu persetujuan Tahap 4.
+
+## Hasil uji penerimaan Tahap 3
+
+Seluruh 36 pengujian otomatis lulus, terdiri dari 15 regresi Tahap 2
+dan 21 pengujian backend serta parser. Suite menggunakan fixture, mock
+dan proses Python lokal tanpa memerlukan akses ICMP.
+
+Project Owner menguji backend langsung melalui XFCE Terminal di luar
+sandbox tanpa sudo atau perubahan konfigurasi sistem. Keenam pemeriksaan
+menghasilkan `SUCCESS`, `exit_code=0`, `sent=True`, `loss_eligible=True`
+dan `error=None`.
+
+| Target | RTT (ms) |
+|---|---:|
+| Loopback IPv4 | 0.031 |
+| Loopback IPv6 | 0.036 |
+| Gateway aktif saat pengujian | 3.75 |
+| Cloudflare | 63.4 |
+| Google | 62.6 |
+| Resolusi nama dan ICMP ke example.org | 133.0 |
+
+RTT di atas adalah hasil pengukuran sesaat. Gateway aktif dipakai sebagai
+target uji. Penemuan gateway otomatis tetap dijadwalkan pada Tahap 5.
+
+## Tahapan pengembangan
 
 | Tahap | Cakupan dan kriteria verifikasi |
 |---|---|

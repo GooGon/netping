@@ -1,7 +1,7 @@
 # Aturan kerja NetPing
 
 - Baca README.md, docs/architecture.md dan docs/roadmap.md sebelum bekerja.
-  Ikuti tahap yang disetujui pengguna. Berhenti untuk review setelah Tahap 2.
+  Ikuti tahap yang disetujui pengguna. Berhenti untuk review setelah Tahap 3.
 - Gunakan Python 3.11, standard library, curses, asyncio, Linux iputils ping
   dan zipapp. Jangan pasang dependensi tanpa izin. Jangan gunakan sudo.
 - Semua penulisan termasuk fixture, cache, log, build dan pengujian harus

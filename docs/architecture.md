@@ -96,3 +96,38 @@ P Jeda   V Mode   R Reset   Q Keluar
 - Uji layout khusus 117×8, 100×8 dan 120×8, termasuk transisi melewati
   batas minimum. Untuk penggunaan berjam-jam hingga berhari-hari, batasi
   buffer, gunakan kembali task monitoring dan ukur CPU serta RAM jangka panjang.
+
+## Tahap 3 — kontrak satu probe
+
+`await ping_once(target, config)` memvalidasi target melalui Config dan
+menjalankan iputils dengan argv terpisah, tanpa shell. Gunakan -n, -c 1,
+-W sesuai timeout, -4 atau -6 jika diminta, lalu -- sebelum target.
+LC_ALL=C hanya berlaku pada child. Argumen tidak sah menghasilkan ValueError.
+CLI masih terpisah. Tidak ada scheduler atau perubahan status online/offline.
+
+`communicate()` menguras kedua pipe bersamaan. Setelah spawn, watchdog
+memberi waktu timeout ditambah satu detik untuk resolusi dan overhead.
+Saat terlambat atau dibatalkan, hentikan child yang masih aktif, tuntaskan
+pembacaan dan tunggu exit. Pembatalan saat komunikasi diteruskan sebagai
+`ProbeCancelled` turunan CancelledError dengan atribut result. Pembatalan
+sebelum proses tersedia mengikuti semantik asyncio.
+
+`parse_ping` membaca locale C, ringkasan paket, balasan dan kode keluar.
+PingResult beku memuat target, IP jika diketahui, waktu penyelesaian UTC dan
+monotonik, status, kode keluar, diagnostik serta bukti pengiriman. Untuk
+time<1 ms simpan batas eksklusif pada rtt_upper_bound_ms. RTT tepat tetap
+kosong. Jangan mengganti data hilang dengan nol.
+
+| Status | Bukti dan keputusan packet loss |
+|---|---|
+| SUCCESS | Balasan dengan RTT atau batas RTT, exit 0 dan ringkasan konsisten jika ada. Masuk penyebut, tidak hilang |
+| TIMEOUT | Exit 1 dengan indikasi timeout atau watchdog. Hanya hitung hilang jika ringkasan memastikan satu terkirim dan nol diterima |
+| UNREACHABLE | Pesan ICMP dari hop dengan icmp_seq membuktikan probe. Hitung hilang jika konsisten. Kegagalan rute lokal sebelum kirim dikecualikan |
+| DNS_ERROR | Resolusi gagal, kecualikan |
+| PERMISSION_ERROR | Izin ditolak atau EPERM, kecualikan |
+| SANDBOX_ERROR | Hanya dengan konfirmasi eksternal eksplisit untuk probe tersebut melalui sandbox_confirmed pada parser, kecualikan |
+| LOCAL_ERROR | Spawn gagal, ping hilang, kegagalan I/O, keluaran kosong, asing atau bertentangan, kecualikan |
+| CANCELLED | Pembatalan, kecualikan sekalipun pengiriman terbukti |
+
+sent bernilai false bila bukti tidak cukup. Gunakan properti loss_eligible
+untuk memilih penyebut. Tahap 4 perlu memisahkan RTT tepat dari batas RTT.

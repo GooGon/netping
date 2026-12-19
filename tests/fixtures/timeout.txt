@@ -1,0 +1,4 @@
+PING example.org (192.0.2.1) 56(84) bytes of data.
+
+--- example.org ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
