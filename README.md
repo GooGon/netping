@@ -66,3 +66,8 @@ PY
 Periksa status, exit_code, sent dan loss_eligible. Kolom terakhir adalah
 properti Python yang dapat dibaca dengan `result.loss_eligible`.
 Jika ICMP dibatasi, pertahankan konfigurasi sistem dan catat pesan error.
+
+## Pengelolaan versi
+
+Lihat [panduan Git dan GitHub untuk Project Owner](docs/git-workflow.md)
+untuk meninjau perubahan dan membedakan izin staging, commit lokal dan push.

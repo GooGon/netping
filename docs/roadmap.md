@@ -56,3 +56,12 @@ Dashboard permanen XFCE Terminal 117×8 menjadi target utama. Minimum
 | 6 | Pilih mode otomatis, tangani resize langsung dan sediakan V untuk menggilir mode yang muat tanpa memutus monitoring. Pertahankan latar terminal. Uji layout 117×8, 100×8 dan 120×8 di tests/test_layout.py. Pastikan header dan pintasan ringkas, ketiga target bawaan terlihat tanpa scroll, satu baris per target, tanpa wrapping atau baris berlebih |
 | 7 | Pada ketiga ukuran, uji sparkline horizontal bersama status, RTT kini, rata-rata, maksimum, jitter dan packet loss. Uji timeout, nama panjang, nilai besar dan fallback ASCII. Verifikasi tidak ada kedipan di XFCE Terminal saat pembaruan, resize dan pergantian mode |
 | 9 | Profilkan CPU dan RAM dashboard 117×8 selama uji 24 jam dan uji beberapa hari. Periksa tren memori, jumlah task dan proses anak, serta kontinuitas sampel saat resize dan V. Gunakan sasaran performa Tahap 9 di atas |
+
+## Checkpoint lokal dan persiapan GitHub
+
+- Tahap 2 dan 2.1 tersimpan dalam commit lokal `c349ce0`.
+- Tahap 3 beserta hasil uji penerimaan tersimpan dalam commit lokal `f78769e`.
+- Tata kelola Git dan GitHub sedang diselesaikan. [Panduan Project Owner](git-workflow.md)
+  disiapkan untuk review sebelum staging dan commit ketiga.
+- Push pertama ke repository Private masih menunggu persetujuan tersendiri.
+  Tahap 4 belum dimulai dan memerlukan persetujuan eksplisit.

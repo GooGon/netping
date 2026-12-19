@@ -34,3 +34,44 @@ PYTHONPATH=src python3 -B -m unittest discover -s tests -v
 - Pada Tahap 6–7 tambahkan uji layout 117×8, 100×8 dan 120×8.
   Optimalkan CPU dan RAM untuk operasi berjam-jam hingga berhari-hari.
   Verifikasi stabilitas pada Tahap 9 sesuai docs/roadmap.md.
+
+## Tata kelola pengembangan
+
+- Project Owner menetapkan kebutuhan, kriteria penerimaan dan persetujuan
+  setiap milestone. Kerjakan hanya ruang lingkup yang disetujui. Pertahankan
+  arsitektur dan roadmap. Tunggu persetujuan eksplisit sebelum tahap berikutnya.
+- Gunakan bahasa Indonesia yang mudah dipahami Project Owner untuk komunikasi,
+  laporan dan penjelasan. Gunakan bahasa Inggris untuk kode sumber, identifier
+  dan pesan commit.
+- Jalankan unit test dan regression test sebelum meminta review. Dokumentasikan
+  keputusan teknis, perubahan, kendala dan keterbatasan. Laporkan hanya hasil
+  pengujian yang benar-benar dijalankan.
+- Aturan keselamatan sistem di awal dokumen tetap berlaku. Semua perubahan
+  harus berada di dalam workspace, termasuk saat menguji dan menyiapkan Git.
+
+## Git lokal
+
+- Gunakan branch utama `main` pada tahap pengembangan ini dan Conventional
+  Commits. Periksa `git status` sebelum dan sesudah pekerjaan.
+- Sebelum staging, tinjau keamanan setiap file, termasuk file baru. Jangan
+  masukkan kredensial atau informasi pribadi. Jika ada indikasi, hentikan
+  persiapan commit dan laporkan lokasi serta kategori tanpa menampilkan nilai.
+- Tunggu persetujuan staging. Gunakan daftar path eksplisit. Jangan gunakan
+  `git add .` tanpa pemeriksaan dan persetujuan khusus.
+- Periksa daftar file dan isi `git diff --cached` serta jalankan
+  `git diff --cached --check` sebelum commit. Commit hanya dengan persetujuan
+  eksplisit Project Owner untuk perubahan yang ditinjau.
+- Jangan ubah riwayat commit atau remote tanpa persetujuan. Jangan gunakan
+  force push, `git reset --hard` atau `git clean`. Jangan ubah konfigurasi Git global.
+
+## GitHub
+
+- Pertahankan visibilitas Private. Jangan mengubah visibilitas repository.
+  Push memerlukan persetujuan eksplisit Project Owner yang terpisah dari commit.
+- Jangan membuat release, tag, publikasi package, GitHub Actions atau workflow
+  CI/CD tanpa persetujuan.
+- Jangan mengakses private key SSH atau menyimpan token maupun kredensial
+  dalam kode sumber. Jangan mencoba menghindari pembatasan sandbox.
+- Jika sandbox membatasi jaringan atau autentikasi, laporkan keterbatasan dan
+  berikan perintah alternatif untuk terminal langsung sesuai izin yang berlaku.
+  Lihat [panduan Project Owner](docs/git-workflow.md).

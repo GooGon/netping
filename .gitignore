@@ -5,3 +5,41 @@ __pycache__/
 /build/
 *.pyz
 /*.csv
+
+# Local configuration and credentials
+/.agents/
+/.aws/
+/.codex/
+/.ssh/
+.env
+.env.*
+!.env.example
+
+# Private keys and credential files
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Virtual environments
+/.venv/
+/venv/
+
+# Python development artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+*.egg-info/
+
+# Local runtime files
+*.log
+
+# Editor and temporary files
+/.vscode/
+/.idea/
+*.swp
+*.tmp
+*~
