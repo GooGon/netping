@@ -2,8 +2,9 @@
 
 CLI pemantauan jaringan untuk Debian 12, Python 3.11 dan XFCE Terminal.
 CLI Tahap 2 tetap memvalidasi konfigurasi dan menampilkan target. Backend
-Tahap 3 dapat dipanggil terpisah untuk satu probe. Deteksi rute, monitoring
-berulang, antarmuka curses, penulisan CSV dan instalasi belum tersedia.
+Tahap 3 mendukung satu probe. API Python Tahap 5 mendeteksi gateway dan
+memantau beberapa target. CLI belum menjalankan monitoring. Antarmuka
+curses, penulisan CSV dan instalasi belum tersedia.
 
 ## Jalankan dari akar proyek
 
@@ -96,3 +97,34 @@ PY
 Outage dimulai saat kegagalan eligible pertama. Opsi `--offline-after`
 mengatur kapan OFFLINE aktif. Error lokal tidak mengubah hitungan kegagalan.
 Lihat [kontrak statistik](docs/architecture.md#tahap-4--statistik-per-target).
+
+## Monitoring Tahap 5
+
+Status **APPROVED** oleh Project Owner.
+
+Contoh ini mengirim ping nyata selama lima detik ke gateway dinamis dan
+dua target internet bawaan. Hanya nomor target dan hitungan yang dicetak.
+
+```sh
+PYTHONPATH=src python3 -B - <<'PY'
+import asyncio
+from netping.config import Config
+from netping.monitor import Monitor
+
+async def main():
+    async with Monitor(Config()) as monitor:
+        await asyncio.sleep(5)
+        view = monitor.snapshot()
+        if view.waiting:
+            print("Gateway WAITING")
+        for number, target in enumerate(view.targets, 1):
+            print(number, target.received_count, target.lost_count)
+
+asyncio.run(main())
+PY
+```
+
+Untuk target pilihan gunakan `Config(hosts=("example.org",), interval=2)`.
+Tambahkan `gateway=True` untuk menyertakan gateway dinamis atau berikan
+`gateway_ip` untuk gateway manual. Monitoring berjalan selama blok
+`async with` aktif. Keluar dari blok menunggu pembersihan task.

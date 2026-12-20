@@ -1,7 +1,8 @@
 # Roadmap NetPing 0.1.0
 
 Tahap 1, 2, 2.1 dan implementasi teknis Tahap 3 disetujui oleh Project Owner.
-Tahap 4 **APPROVED**. Tahap 5–12 belum dimulai.
+Tahap 4 **APPROVED**. Tahap 5 **APPROVED**.
+Tahap 6–12 belum dimulai.
 
 ## Hasil uji penerimaan Tahap 3
 
@@ -24,7 +25,7 @@ dan `error=None`.
 | Resolusi nama dan ICMP ke example.org | 133.0 |
 
 RTT di atas adalah hasil pengukuran sesaat. Gateway aktif dipakai sebagai
-target uji. Penemuan gateway otomatis tetap dijadwalkan pada Tahap 5.
+target uji. Penemuan gateway otomatis diuji terpisah pada Tahap 5.
 
 ## Tahapan pengembangan
 
@@ -181,4 +182,22 @@ mengikuti keputusan Project Owner tentang jeda jitter dan ambang OFFLINE.
 | AC-405–409, 415 | Waktu monotonik sintetis dengan waktu kalender tetap, outage aktif dan selesai, snapshot berulang, ambang OFFLINE |
 | AC-411–413 | Isolasi, reset dan 10.000 probe dengan histori 3, rolling 60, 7.500 diterima, 2.500 hilang, rata-rata 2 ms |
 | AC-416–417 | Uji khusus 14/14 dalam 0,089 detik di sandbox. Regresi lengkap di luar sandbox dengan izin 50/50 dalam 1,950 detik termasuk 15 tes Tahap 2 dan 21 tes Tahap 3. Exit 0, tanpa kegagalan, error, skip atau timeout eksternal |
-| AC-418–421 | Standard library, backend tetap, data untuk 117×8 tersedia. Rendering menunggu Tahap 6–7 dan profil memori jangka panjang menunggu Tahap 9. Tahap 5 belum dimulai |
+| AC-418–421 | Standard library, backend tetap, data untuk 117×8 tersedia. Rendering menunggu Tahap 6–7 dan profil memori jangka panjang menunggu Tahap 9. Tahap 5 belum dimulai saat review Tahap 4 |
+
+## Tahap 5 — APPROVED
+
+Implementasi FR-501–512 tersedia melalui API Python. Lihat
+[arsitektur monitoring](architecture.md#tahap-5--deteksi-rute-dan-monitoring).
+CLI, backend dan statistik sebelumnya tetap utuh.
+
+| Kriteria | Verifikasi |
+|---|---|
+| 1–3 | Smoke test Debian 12 selama 3,6 detik mendeteksi gateway yang sama pada dua pemeriksaan. Gateway dan dua target internet masing-masing menerima 4 balasan tanpa loss. Target manual dan duplikat diuji dengan mock. |
+| 4–8 | Uji isolasi statistik, timeout, probe lambat, interval, pembatalan dan error lokal. Setelah smoke test tidak ada task asyncio lain yang tersisa. |
+| 9–10 | Simulasi rute hilang, reconnect, perubahan interface saat probe aktif, snapshot dan reset saat probe berlangsung. |
+| 11–12 | Baseline 50/50 dalam 1,935 detik. Uji khusus 14/14 dalam 0,200 detik. Regresi akhir 64/64 dalam 2,112 detik, exit 0. |
+
+NP-001 tetap **OPEN — Known Issue**. Regresi penuh dan smoke test memakai
+izin di luar sandbox. Tidak ada investigasi tambahan. Uji rute IPv6 dan
+fallback menggunakan data sintetis. Uji stabilitas jangka panjang menunggu
+Tahap 9. Tahap 6 belum dimulai.

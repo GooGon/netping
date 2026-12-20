@@ -97,7 +97,7 @@ P Jeda   V Mode   R Reset   Q Keluar
 menjalankan iputils dengan argv terpisah, tanpa shell. Gunakan -n, -c 1,
 -W sesuai timeout, -4 atau -6 jika diminta, lalu -- sebelum target.
 LC_ALL=C hanya berlaku pada child. Argumen tidak sah menghasilkan ValueError.
-CLI masih terpisah. Tidak ada scheduler atau perubahan status online/offline.
+CLI masih terpisah. Backend satu probe tidak mengatur jadwal atau status koneksi.
 
 `communicate()` menguras kedua pipe bersamaan. Setelah spawn, watchdog
 memberi waktu timeout ditambah satu detik untuk resolusi dan overhead.
@@ -149,3 +149,34 @@ Contoh tujuh observasi pada detik 0–6 dengan kegagalan eligible pada
 detik 2–5 memberi loss 4/7 × 100%, satu outage selama 4 detik dan status
 akhir UP. Dashboard 117×8 dapat mengambil loss sesi, status dan RTT dari
 snapshot serta sparkline dari histori. Tampilkan -- untuk nilai kosong.
+
+## Tahap 5 — deteksi rute dan monitoring
+
+Status **APPROVED** oleh Project Owner.
+
+- FR-501, FR-512. `await detect_gateway(family)` membaca `ip -4/-6 route
+  show default` tanpa shell. Pilih rute via gateway aktif dengan metrik
+  terkecil, utamakan IPv4 dalam mode otomatis lalu IPv6. Alamat link-local
+  IPv6 menyertakan zona interface. Jika perintah IPv4 gagal, coba
+  `/proc/net/route`. Batas komunikasi per perintah dua detik. Rute tanpa
+  next hop tidak menyediakan alamat gateway untuk dipantau.
+- FR-502–507. `async with Monitor(config) as monitor` memakai event loop
+  pemanggil. Target manual mengikuti Config. Satu worker per string target
+  unik menunggu ping_once selesai sebelum probe berikutnya. Maksimal 16
+  probe bersamaan, di luar pemeriksaan rute. Waktu monotonik mengukur
+  selang antarawal probe. Jika durasi mencapai interval, tunggu satu
+  interval penuh setelah selesai untuk menghindari rentetan probe.
+- FR-508–509. Saat keluar, batalkan worker dan tunggu cleanup backend.
+  Kegagalan lokal probe dicatat per target melalui TargetStats. Pembatalan
+  task diteruskan tanpa menambah loss. Pemeriksa rute berjalan terpisah
+  setiap lima detik setelah pemeriksaan sebelumnya. Tanpa gateway dinamis,
+  waiting aktif dan target tetap berjalan. Saat alamat atau interface
+  berubah, tunggu penghentian worker gateway lama lalu mulai sesi baru.
+  Bila gateway juga target tetap, gunakan satu worker dan ganti sesi
+  alamat tersebut saat peran atau rutenya berubah. Target lain tetap utuh.
+- FR-510–511. Panggil `monitor.snapshot()` pada loop yang sama untuk
+  MonitorSnapshot beku dengan gateway, waiting dan tuple targets berisi
+  StatsSnapshot. Gateway yang tersedia berada di depan. Gunakan
+  `monitor.history(target)` untuk salinan histori terbatas target aktif.
+  `monitor.reset()` mengganti sesi tanpa mengubah jadwal atau konfigurasi.
+  Hasil probe yang dimulai sebelum reset diabaikan. UI belum terhubung.
