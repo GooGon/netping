@@ -155,7 +155,7 @@ class BackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await ping_once(HOST, Config())).status, S.PERMISSION_ERROR)
 
     async def slow_child(self, *args, **kwargs):
-        # Proses Python nyata untuk menguji reaping tanpa mengirim paket.
+        # Use a real Python process to test child reaping without sending packets.
         if args[-1] != HOST:
             return self.proc
         self.child = await self.real_spawn(sys.executable, "-IB", "-c",

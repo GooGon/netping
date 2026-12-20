@@ -2,10 +2,12 @@
 
 import asyncio
 import curses
+from dataclasses import replace
 from time import monotonic
 
 from ..config import Config
 from ..monitor import Monitor, MonitorSnapshot
+from .graph import supports_braille
 from .layout import MIN_HEIGHT, MIN_WIDTH, duration, layout, percent, status
 
 
@@ -19,7 +21,8 @@ def _colors(disabled):
             curses.init_pair(pair, color, -1)
         return {name: curses.color_pair(pair) for name, pair in (
             ("ONLINE", 1), ("TIMEOUT", 2), ("UNREACHABLE", 2), ("OFFLINE", 3),
-            ("WAITING", 4), ("UNKNOWN", 4), ("ERROR", 2))}
+            ("WAITING", 4), ("UNKNOWN", 4), ("ERROR", 2),
+            ("HIGH", 2), ("LOSS", 3))}
     except curses.error:
         return {}
 
@@ -40,6 +43,10 @@ def _draw(screen, rows, previous, colors):
         if row.status and y > 2:
             color = colors.get(row.status, colors.get("ERROR", 0))
             screen.chgat(y, row.offset, len(row.status), color | curses.A_BOLD)
+            start = len(row.text) - len(row.graph_styles)
+            for x, style in enumerate(row.graph_styles, start):
+                if style in colors:
+                    screen.chgat(y, x, 1, colors[style])
     screen.noutrefresh()
     curses.doupdate()
 
@@ -52,6 +59,7 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
     except curses.error:
         pass
     colors = _colors(config.no_color)
+    ascii_only = not supports_braille(getattr(screen, "encoding", "ascii"))
     paused = detail = False
     page = 0
     previous = []
@@ -59,6 +67,7 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
     started = monotonic()
     async with Monitor(config) as monitor:
         view = monitor.snapshot()
+        histories = {}
         elapsed = 0.0
         try:
             while True:
@@ -73,6 +82,7 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
                     detail = not detail
                 elif key in (ord("r"), ord("R")):
                     monitor.reset()
+                    histories = {}
                     view = monitor.snapshot()
                     page = 0
                 elif fits and key in (curses.KEY_NPAGE, curses.KEY_PPAGE):
@@ -80,7 +90,10 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
 
                 if not paused:
                     view = monitor.snapshot()
+                    histories = {s.target: monitor.history(s.target) for s in view.targets}
                     elapsed = monotonic() - started
+                if paused and view.csv_status != monitor.csv_status():
+                    view = replace(view, csv_status=monitor.csv_status())
                 if size != (height, width) or key == curses.KEY_RESIZE:
                     screen.erase()
                     previous = []
@@ -88,7 +101,8 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
                 if fits:
                     last = max(0, len(view.targets) + int(view.waiting) - 1) // (height - 5)
                     page = min(page, last)
-                rows = layout(view, config, height, width, elapsed, paused, detail, page)
+                rows = layout(view, config, height, width, elapsed, paused, detail, page,
+                              histories, ascii_only)
                 try:
                     _draw(screen, rows, previous, colors)
                     previous = rows
@@ -101,11 +115,14 @@ async def dashboard(screen, config: Config) -> MonitorSnapshot:
         except asyncio.CancelledError:
             # asyncio.run translates the first SIGINT into main task cancellation.
             pass
-        return monitor.snapshot()
+        final = monitor.snapshot()
+    return replace(final, csv_status=monitor.csv_status())
 
 
 def summary(view: MonitorSnapshot) -> str:
     lines = ["NetPing | Session summary"]
+    if view.csv_status:
+        lines.append(view.csv_status)
     if view.waiting:
         lines.append("Gateway WAITING")
     for s in view.targets:

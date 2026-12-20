@@ -23,22 +23,22 @@ class CliTests(unittest.TestCase):
     def test_version(self):
         result = self.invoke("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.strip(), "netping 0.1.0")
+        self.assertEqual(result.stdout.strip(), "netping 1.0.0")
 
     def test_default(self):
         self.assertEqual(parse_args([]), Config())
         result = self.invoke()
         self.assertEqual(result.returncode, 0)
-        self.assertIn("gateway otomatis, 1.1.1.1, 8.8.8.8", result.stdout)
-        self.assertIn("Monitoring belum tersedia", result.stdout)
+        self.assertIn("default gateway, 1.1.1.1, 8.8.8.8", result.stdout)
+        self.assertIn("Monitoring requires an interactive terminal.", result.stdout)
 
     def test_mixed_options(self):
         cfg = parse_args(["localhost", "-i", ".5", "-t", "2", "-4", "192.0.2.2",
                           "-g", "--history", "90", "--offline-after", "4",
-                          "--ascii", "--no-color", "--csv", "log lokal.csv"])
+                          "--ascii", "--no-color", "--csv", "local log.csv"])
         self.assertEqual(cfg, Config(hosts=("localhost", "192.0.2.2"), gateway=True,
                                     interval=.5, timeout=2, history=90, offline_after=4,
-                                    family=4, ascii=True, no_color=True, csv=Path("log lokal.csv")))
+                                    family=4, ascii=True, no_color=True, csv=Path("local log.csv")))
 
     def test_gateway_only(self):
         self.assertEqual(parse_args(["--gateway"]), Config(gateway=True))

@@ -36,7 +36,7 @@ class LayoutTests(unittest.TestCase):
                         self.assertIn("LONGEST", rows[2].text)
                     else:
                         self.assertEqual(rows[2].text.split(),
-                                         "TARGET STATUS NOW MIN AVG MAX JITTER LOSS OUT DOWNTIME".split())
+                                         "TARGET STATUS NOW MIN AVG MAX JITTER LOSS OUT DOWNTIME HISTORY".split())
 
     def test_stats_and_bound(self):
         host = "192.0.2.1"
@@ -48,9 +48,9 @@ class LayoutTests(unittest.TestCase):
         self.view = MonitorSnapshot(Gateway(host, "test0"), False,
                                     (stats.snapshot(2), *self.view.targets))
         self.assertEqual(self.rows(100)[3].text.split(),
-                         "Gateway ONLINE <1 10 15 20 10 0.0% 0 00:00:00".split())
+                         "Gateway ONLINE <1 10.0 15.0 20.0 10.0 0.0% 0 00:00:00".split())
         self.assertEqual(self.rows(100, detail=True)[3].text.split(),
-                         "Gateway ONLINE 3 3 0 0.0% 00:00:00 00:00:00".split())
+                         "Gateway ONLINE 3 3 0 0.0% 00:00:00 00:00:00 -".split())
 
     def test_status(self):
         sample = self.view.targets[0]
@@ -86,3 +86,25 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(duration(.5), "<1s")
         self.assertEqual(duration(3661), "01:01:01")
         self.assertEqual(duration(100 * 3600), "4d04:00")
+
+    def test_history_capacity_and_alignment(self):
+        cfg = Config(hosts=("long-target.example", "b", "c"))
+        view = Monitor(cfg).snapshot()
+        samples = {s.target: (PingResult(s.target, S.SUCCESS, rtt_ms=200),) * 60
+                   for s in view.targets}
+        for width, capacity in ((100, 19), (117, 36), (120, 39)):
+            for probe in S:
+                first = replace(view.targets[0], last_status=probe, current_rtt_ms=123.4)
+                data = replace(view, targets=(first, *view.targets[1:]))
+                rows = layout(data, cfg, 8, width, 0, histories=samples)
+                header = rows[2].text
+                self.assertEqual(header.index("STATUS"), 11)
+                self.assertEqual(header[18:79],
+                                 "     NOW     MIN     AVG     MAX  JITTER   LOSS  OUT DOWNTIME")
+                self.assertEqual(header.index("HISTORY"), width - 1 - capacity)
+                self.assertTrue(rows[3].text.startswith("long-targ~ "))
+                self.assertEqual(rows[3].text[19:26], "  123.4")
+                for row in rows[3:6]:
+                    self.assertEqual(row.text.index(row.status), 11)
+                    self.assertEqual(len(row.text), width - 1)
+                    self.assertEqual(row.text[header.index("HISTORY"):], "⣿" * capacity)

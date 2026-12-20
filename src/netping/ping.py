@@ -1,4 +1,4 @@
-"""Satu probe iputils dan parser keluaran locale C."""
+"""Run one iputils probe and parse its C locale output."""
 
 import asyncio
 from ipaddress import ip_address
@@ -29,7 +29,7 @@ def _address(text: str) -> str | None:
 def parse_ping(target: str, stdout: str, stderr: str, exit_code: int,
                *, expired: bool = False, sandbox_confirmed: bool = False,
                cancelled: bool = False) -> PingResult:
-    """sandbox_confirmed memerlukan konfirmasi eksternal untuk probe ini."""
+    """Set sandbox_confirmed only with external confirmation for this probe."""
     reply = _REPLY.search(stdout)
     header = re.search(r"^PING (.+)", stdout, re.M)
     address = _address(header[1].split(")")[0].replace("(", " ")) if header else None
@@ -40,14 +40,14 @@ def parse_ping(target: str, stdout: str, stderr: str, exit_code: int,
     remote = _REMOTE.search(stdout)
     local_send = re.search(r"ping: (?:sendto|sendmsg|connect|socket):", stderr, re.I)
     sent = bool(reply or remote or (not local_send and counts and counts[0] == 1))
-    diagnostic = (stderr.strip() or stdout.strip() or "output kosong")[:512]
+    diagnostic = (stderr.strip() or stdout.strip() or "empty output")[:512]
     message = (stderr + "\n" + stdout).lower()
 
     def result(status: Status, error: str | None = None, **kwargs) -> PingResult:
         return PingResult(target, status, address, exit_code, sent, error=error, **kwargs)
 
     if cancelled:
-        return result(Status.CANCELLED, "pemeriksaan dibatalkan")
+        return result(Status.CANCELLED, "probe cancelled")
     if sandbox_confirmed:
         return result(Status.SANDBOX_ERROR, diagnostic)
     if "permission denied" in message or "operation not permitted" in message:
@@ -63,7 +63,7 @@ def parse_ping(target: str, stdout: str, stderr: str, exit_code: int,
     if local_send:
         return result(Status.LOCAL_ERROR, diagnostic)
     if remote and reply:
-        return result(Status.LOCAL_ERROR, "balasan dan unreachable bersamaan")
+        return result(Status.LOCAL_ERROR, "output contains both a reply and an unreachable message")
     if reply and not remote and exit_code == 0 and counts in (None, (1, 1)):
         value = float(reply[3])
         if isfinite(value):
@@ -74,12 +74,12 @@ def parse_ping(target: str, stdout: str, stderr: str, exit_code: int,
         if remote:
             return result(Status.UNREACHABLE, diagnostic)
         if expired or counts or "timeout" in message or "100% packet loss" in message:
-            return result(Status.TIMEOUT, "batas proses terlampaui" if expired else diagnostic)
-    return result(Status.LOCAL_ERROR, f"output tidak konsisten atau tidak dikenal: {diagnostic}")
+            return result(Status.TIMEOUT, "ping process timed out" if expired else diagnostic)
+    return result(Status.LOCAL_ERROR, f"inconsistent or unrecognized output: {diagnostic}")
 
 
 class ProbeCancelled(asyncio.CancelledError):
-    """Propagasi pembatalan sambil membawa hasil diagnostik."""
+    """Propagate cancellation with the diagnostic result."""
 
     def __init__(self, result: PingResult):
         self.result = result
@@ -91,7 +91,7 @@ async def _stop(process: asyncio.subprocess.Process, reader: asyncio.Task):
         try:
             process.kill()
         except ProcessLookupError:
-            pass  # Proses selesai sebelum sinyal dikirim.
+            pass  # The process exited before the signal was sent.
     try:
         return await reader
     finally:
@@ -99,7 +99,7 @@ async def _stop(process: asyncio.subprocess.Process, reader: asyncio.Task):
 
 
 async def ping_once(target: str, config: Config) -> PingResult:
-    """Jalankan satu probe. Target tidak sah ditolak sebelum membuat proses."""
+    """Run one probe. Reject invalid targets before spawning a process."""
     validate_target(target, config.family)
     args = ["ping", "-n", "-c", "1", "-W", str(config.timeout)]
     if config.family:
@@ -124,7 +124,7 @@ async def ping_once(target: str, config: Config) -> PingResult:
         expired = isinstance(exc, TimeoutError)
         cancelled = isinstance(exc, asyncio.CancelledError)
         cleanup = asyncio.create_task(_stop(process, reader))
-        # Pembatalan tambahan tidak boleh membatalkan drain atau wait.
+        # Further cancellation must not interrupt pipe draining or the wait for exit.
         while True:
             try:
                 out, err = await asyncio.shield(cleanup)

@@ -1,4 +1,4 @@
-"""Hasil satu pemeriksaan, tanpa state monitoring."""
+"""A single probe result without monitoring state."""
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -23,7 +23,7 @@ class PingResult:
     status: PingStatus
     resolved_ip: str | None = None
     exit_code: int | None = None
-    sent: bool = False  # True hanya jika ada bukti pengiriman.
+    sent: bool = False  # True only when there is evidence of transmission.
     rtt_ms: float | None = None
     rtt_upper_bound_ms: float | None = None
     error: str | None = None

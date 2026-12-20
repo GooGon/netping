@@ -4,7 +4,7 @@ __pycache__/
 /dist/
 /build/
 *.pyz
-/*.csv
+*.csv
 
 # Local configuration and credentials
 /.agents/

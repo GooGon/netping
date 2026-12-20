@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from time import monotonic
 
 from .config import Config
+from .csvlog import CsvLog
 from .gateway import Gateway, detect_gateway
 from .models import PingResult, PingStatus
 from .ping import ping_once
@@ -18,6 +19,7 @@ class MonitorSnapshot:
     gateway: Gateway | None
     waiting: bool
     targets: tuple[StatsSnapshot, ...]
+    csv_status: str = ""
 
 
 class Monitor:
@@ -32,6 +34,7 @@ class Monitor:
         self._hosts = tuple(dict.fromkeys(hosts))
         self._stats = {host: TargetStats(host, config) for host in self._hosts}
         self._tasks: list[asyncio.Task] = []
+        self._log: CsvLog | None = None
         self._slots = asyncio.Semaphore(16)
 
     async def __aenter__(self):
@@ -40,6 +43,9 @@ class Monitor:
         if self._dynamic:
             self._gateway = None
             self._stats = {host: self._stats[host] for host in self._hosts}
+        if self._config.csv:
+            self._log = CsvLog(self._config.csv)
+            self._log.start()
         self._tasks = [asyncio.create_task(self._worker(host)) for host in self._hosts]
         if self._dynamic:
             self._tasks.append(asyncio.create_task(self._watch_routes()))
@@ -50,12 +56,23 @@ class Monitor:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
         self._tasks.clear()
+        if self._log:
+            await self._log.close()
+
+    def csv_status(self) -> str:
+        if not self._log:
+            return ""
+        if self._log.error:
+            return "CSV ERROR"
+        if self._log.dropped:
+            return f"CSV DROP {self._log.dropped}"
+        return "CSV"
 
     def snapshot(self) -> MonitorSnapshot:
         now = monotonic()
         return MonitorSnapshot(
             self._gateway, self._dynamic and self._gateway is None,
-            tuple(stats.snapshot(now) for stats in self._stats.values()),
+            tuple(stats.snapshot(now) for stats in self._stats.values()), self.csv_status(),
         )
 
     def history(self, target: str) -> tuple[PingResult, ...]:
@@ -111,6 +128,8 @@ class Monitor:
                     result = PingResult(host, PingStatus.LOCAL_ERROR, error=type(exc).__name__)
                 if stats is self._stats[host]:
                     stats.update(result)
+                    if self._log:
+                        self._log.submit(result, stats.snapshot(result.monotonic_timestamp))
             delay = self._config.interval - (monotonic() - started)
             # Skip missed periods instead of probing again immediately.
             await asyncio.sleep(delay if delay > 0 else self._config.interval)

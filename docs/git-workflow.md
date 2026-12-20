@@ -1,138 +1,142 @@
-# Panduan Git dan GitHub untuk Project Owner NetPing
+# Git and GitHub guide for the NetPing Project Owner
 
-**Menyetujui fitur, memilih file, menyimpan versi lokal dan mengirim versi
-ke GitHub adalah empat keputusan berbeda.** Misalnya, hasil uji backend
-dapat diterima meskipun versi itu belum dikirim ke GitHub.
+**Feature acceptance, staging, a local commit, and a push to GitHub are
+four separate decisions.** For example, you can accept backend test results
+before sending that version to GitHub.
 
-## Di mana perubahan tersimpan?
+## Where changes are stored
 
-Git mencatat riwayat proyek di komputer. GitHub menyediakan tempat untuk
-menyimpan salinan riwayat secara daring dan meninjaunya bersama orang yang
-memiliki akses. Repository lokal bisa memiliki versi yang belum ada di
-repository remote. Jika komputer rusak sebelum ada salinan lain, commit
-lokal saja belum menjamin pemulihan.
+Git keeps project history on your computer. GitHub stores a remote copy for
+review by people with access. Your local repository may contain versions
+that have never reached the remote. If the computer fails before another
+copy exists, a local commit alone may be lost.
 
-| Istilah | Arti dalam review |
+| Term | What it means during review |
 |---|---|
-| Working tree | File yang sedang dikerjakan di folder proyek. Perubahan di sini belum tentu masuk versi berikutnya. |
-| Staging area atau index | Daftar file dan isi yang dipilih untuk commit berikutnya. Jika sebuah file diedit lagi, versi yang dipilih bisa berbeda dari versi di folder. |
-| Commit | Rekaman versi lokal berdasarkan isi staging, disertai pesan dan identitas penulis. |
-| Commit hash | Nomor identifikasi versi, misalnya `f78769e`. Gunakan untuk mencocokkan versi yang disetujui dengan hasil akhir. |
-| Branch | Jalur pengembangan. NetPing saat ini menggunakan `main` sebagai jalur utama. |
-| Remote origin | Nama singkat lokal untuk tujuan sinkronisasi. Periksa tujuan sebelum mengirim. |
-| Push | Mengirim commit lokal ke remote. Push pertama dapat membawa seluruh riwayat sebelumnya, termasuk file yang sudah dihapus dari versi terbaru. |
-| Fetch | Mengambil informasi dan riwayat dari remote tanpa menggabungkannya ke file kerja. Data lokal tentang remote diperbarui. |
-| Pull | Mengambil lalu mengintegrasikan perubahan dari remote. File kerja dan riwayat bisa berubah. Minta review sebelum melanjutkan jika ada perbedaan. |
+| Working tree | Files in the project directory. Changes here may still be excluded from the next commit. |
+| Staging area or index | Files and specific contents selected for the next commit. Later edits can make a working file differ from its staged version. |
+| Commit | A local snapshot of the index, with a message and author identity. |
+| Commit hash | A version identifier such as `f78769e`. Use it to match the final result to the approved version. |
+| Branch | A line of development. NetPing currently uses `main` as its primary branch. |
+| Remote origin | A local name for a synchronization destination. Check the destination before pushing. |
+| Push | Sends local commits to the remote. The first push can include all earlier history, including files deleted from the latest version. |
+| Fetch | Retrieves remote history and updates local remote-tracking information without merging changes into working files. |
+| Pull | Retrieves and integrates remote changes. It can change working files and history. Request review before proceeding if versions differ. |
 
-## Alur keputusan bersama ChatGPT dan Codex
+## Working with ChatGPT and Codex
 
-1. Project Owner menjelaskan kebutuhan dan kriteria penerimaan melalui ChatGPT.
-   Sepakati ruang lingkup dan hal yang belum boleh disentuh.
-2. Codex memeriksa keadaan awal, membaca [AGENTS.md](../AGENTS.md), lalu
-   mengerjakan ruang lingkup yang disetujui. AGENTS.md memuat instruksi
-   kerja untuk agen. Git sendiri tidak menegakkan persetujuan tersebut.
-3. Codex menjalankan pengujian, memeriksa perubahan dan melaporkan hasil,
-   risiko serta bagian yang belum teruji. Project Owner meninjau hasilnya.
-4. Setelah pemeriksaan keamanan, setujui staging dengan menyebut file yang
-   boleh dipilih. Periksa kembali isi pilihan, termasuk file baru.
-5. Setujui commit lokal dengan pesan yang jelas. Cocokkan hash dan daftar
-   file setelah commit. Contoh persetujuan yang terbatas adalah
-   “Setujui commit lokal untuk daftar yang telah ditinjau. Jangan push.”
-6. Untuk push, verifikasi repository tujuan, label **Private**, branch,
-   identitas penulis yang akan ikut terkirim dan seluruh commit yang belum
-   ada di remote. Berikan izin push tersendiri dengan menyebut tujuan,
-   branch dan hash terakhir. Jika ada perubahan baru, tinjau ulang.
-7. Publikasi, release, tag, otomatisasi GitHub dan tahap pengembangan
-   berikutnya memerlukan persetujuan masing-masing.
+1. The Project Owner describes requirements and acceptance criteria through
+   ChatGPT. Agree on the scope and which areas must remain untouched.
+2. Codex checks the starting state, reads [AGENTS.md](../AGENTS.md), and
+   works within the approved scope. AGENTS.md instructs the agent. Git
+   itself does not enforce these approvals.
+3. Codex runs tests, reviews changes, and reports results, risks, and
+   untested areas. The Project Owner reviews the findings.
+4. After the security review, authorize staging by naming the files.
+   Check the selected contents again, including new files.
+5. Approve the local commit with a clear message. Verify the hash and file
+   list afterward. A limited approval might read “Commit the reviewed file
+   list locally. Do not push.”
+6. Before a push, verify the destination repository, approved visibility,
+   branch, author identity that will be shared, and every commit missing
+   from the remote. Authorize the push separately, specifying the destination,
+   branch, and latest hash. Review any subsequent changes again.
+7. Publication, releases, tags, GitHub automation, and the next development
+   phase each require separate approval.
 
-### Cara membaca pesan commit
+### Reading commit messages
 
-Conventional Commits memakai jenis perubahan di awal pesan berbahasa
-Inggris. Contohnya `feat: add probe parser` untuk fitur, `fix: handle empty
-output` untuk perbaikan, `docs: explain review steps` untuk dokumentasi,
-dan `chore: update project rules` untuk pemeliharaan proyek.
+Use Conventional Commits. Begin each new English message with the change
+type. Examples include `feat: add probe parser` for a feature,
+`fix: handle empty output` for a fix, `docs: explain review steps` for
+documentation, and `chore: update project rules` for maintenance.
 
-## Pemeriksaan lokal yang aman
+## Safe local checks
 
-Jalankan dari folder proyek. Perintah berikut tidak mengirim data ke GitHub.
-Tinjau hasil di layar sendiri. Hindari membagikan keluaran mentah yang
-memuat data pribadi, isi file sensitif atau identitas penulis.
+Run these commands from the project directory. They do not send data to
+GitHub. Review the output privately. Avoid sharing raw output that includes
+personal details, sensitive file contents, or author identities.
 
-| Perintah | Pertanyaan yang dijawab |
+| Command | Review question |
 |---|---|
-| `git status --short --branch` | Branch mana yang aktif dan file apa yang berubah? |
-| `git remote` | Apakah nama tujuan origin sudah ada? |
-| `git log --oneline -5` | Apa saja lima commit lokal terbaru? |
-| `git ls-files` | File apa yang sudah tercatat dalam index? |
-| `git diff --stat` | File tercatat mana yang berubah di luar staging? |
-| `git diff --cached --name-status` | Apa yang akan ditambahkan, diubah atau dihapus pada commit berikutnya? |
-| `git diff --cached` | Apa isi perubahan yang sudah dipilih? Periksa setelah nama file dinilai aman. |
-| `git diff --check` dan `git diff --cached --check` | Apakah ada masalah spasi atau penanda konflik pada perubahan yang diperiksa? |
-| `git check-ignore -v -- sample.log` | Aturan mana yang mengabaikan nama contoh ini? |
+| `git status --short --branch` | Which branch is active and which files changed? |
+| `git remote` | Is a remote named origin configured? |
+| `git log --oneline -5` | What are the five latest local commits? |
+| `git ls-files` | Which files are in the index? |
+| `git diff --stat` | Which tracked files have unstaged changes? |
+| `git diff --cached --name-status` | Which files will the next commit add, modify, or delete? |
+| `git diff --cached` | What content is staged? Review this after checking the file names for sensitive material. |
+| `git diff --check` and `git diff --cached --check` | Are there whitespace problems or conflict markers in the changes? |
+| `git check-ignore -v -- sample.log` | Which rule ignores this sample file name? |
 
-Pada status singkat, kolom pertama menunjukkan staging dan kolom kedua
-menunjukkan perubahan di folder kerja. `??` berarti file baru belum dilacak,
-` M` berarti ada edit yang belum dipilih, dan `AM` berarti file baru sudah
-dipilih lalu diedit lagi. Jika hanya baris branch yang tampil, Git tidak
-melaporkan perubahan lokal. Hal itu belum membuktikan push sudah berhasil.
+In short status output, the first column describes the index and the
+second describes the working tree. `??` marks an untracked file, ` M` an
+unstaged edit, and `AM` a newly staged file edited again afterward.
+If only the branch line appears, Git reports no local file changes.
+This alone does not confirm a successful push.
 
-### Pemeriksaan keamanan sebelum staging
+### Security review before staging
 
-- Cocokkan setiap nama file dengan ruang lingkup. File baru bertanda `??`
-  belum tercakup dalam diff biasa. Periksa dokumentasi, data uji dan riwayat
-  untuk memastikan tidak ada rahasia atau rincian jaringan pribadi.
-- [Aturan .gitignore](../.gitignore) membantu Git melewati file lokal baru.
-  File yang sudah dilacak dan riwayat lama tetap tersimpan. Contoh
-  `.env.example` hanya boleh berisi nilai rekaan. Simpan contoh log untuk
-  pengujian sebagai teks sintetis berekstensi `.txt`. Pola `/*.csv` hanya
-  mencakup CSV di akar proyek. Periksa CSV dalam subfolder secara manual.
-  Lihat [panduan resmi Git](https://git-scm.com/docs/gitignore).
-- Bila menemukan indikasi rahasia, hentikan staging, commit dan push.
-  Laporkan kategori dan lokasi saja. Jangan membuka direktori kredensial,
-  menyalin kunci, atau menulis ulang riwayat. Project Owner menentukan
-  penanganan berikutnya.
+- Match every file name against the approved scope. Ordinary diffs omit
+  untracked files marked `??`. Check documentation, test data, and history
+  for secrets and private network details.
+- [Ignore rules](../.gitignore) help Git skip new local files. They leave
+  tracked files and earlier history intact. Use only fictitious values in
+  `.env.example`. Store example test logs as synthetic `.txt` files.
+  The `*.csv` pattern covers CSV files in all directories. Check logs with
+  other extensions too. See the [Git ignore documentation](https://git-scm.com/docs/gitignore).
+- If you suspect a secret is present, stop staging, committing, and pushing.
+  Report only its category and location. Do not open credential directories,
+  copy keys, or rewrite history. The Project Owner decides how to proceed.
 
-## Jika terjadi kendala
+## Troubleshooting
 
-**Commit gagal.** Periksa status dan log terlebih dahulu. Pastikan apakah
-commit sudah terbentuk dan apakah pilihan file masih utuh. Jika identitas
-belum tersedia, minta Project Owner memeriksa identitas Git secara pribadi.
-Jika sandbox menolak penulisan, laporkan dan gunakan pemeriksaan lokal di
-XFCE Terminal. Jangan staging ulang secara massal.
+**Commit failed.** Check status and history first. Confirm whether Git
+created the commit and whether the intended contents are still staged.
+If the author identity is missing, ask the Project Owner to check it
+privately. If the sandbox denies writes, report the limitation and perform
+local checks in XFCE Terminal. Do not restage files in bulk.
 
-**Push gagal.** Periksa hash lokal dan riwayat di GitHub sebelum mengulang.
-Jika remote memiliki perubahan lain, hentikan dan minta review. Setelah
-izin akses jaringan, `git fetch origin` dapat digunakan untuk membandingkan
-riwayat dengan `git log --oneline --left-right main...origin/main` jika
-branch remote sudah ada. Jangan langsung melakukan pull atau force push.
+**Push failed.** Check the local hash and GitHub history before retrying.
+If the remote contains other changes, stop and request review. With network
+approval and an existing remote branch, use `git fetch origin` followed by
+`git log --oneline --left-right main...origin/main` to compare histories.
+Do not immediately pull or force-push.
 
-**SSH agent belum aktif.** Agent membantu proses autentikasi SSH. Untuk
-remote SSH, Project Owner dapat menjalankan `ssh-add -l` di XFCE Terminal
-secara pribadi. Jika terminal tidak terhubung ke agent, buka terminal pada
-sesi pengguna yang biasa dipakai untuk GitHub. Jika tetap tidak tersedia,
-Project Owner dapat memulai agent sementara untuk sesi terminal itu dengan
-`eval "$(ssh-agent -s)"` lalu memeriksa kembali. Agent yang aktif bisa saja
-belum memiliki identitas. Dalam kondisi itu, hentikan dan minta pemilik
-mengelola autentikasi secara pribadi. Codex tidak membuka kunci privat.
+**SSH agent unavailable.** The agent assists with SSH authentication.
+For an SSH remote, the Project Owner can run `ssh-add -l` privately in
+XFCE Terminal. If the terminal cannot reach the agent, open a terminal in
+the user session normally used for GitHub. If necessary, the Project Owner
+can start a temporary agent for that terminal session with
+`eval "$(ssh-agent -s)"` and check again. An active agent may have no
+identities loaded. In that case, stop and let the owner manage authentication
+privately. Codex does not open private keys.
 
-Jika akses jaringan disetujui, pemilik dapat menguji koneksi melalui
-`ssh -T git@github.com` di terminal langsung tanpa mengirim commit. Cocokkan
-sidik jari server dengan panduan resmi sebelum menerima host baru. Hentikan
-jika berbeda. Jangan mengubah konfigurasi sistem untuk melewati sandbox.
-Lihat [panduan autentikasi SSH](https://docs.github.com/en/authentication/troubleshooting-ssh/error-permission-denied-publickey)
-dan [uji koneksi GitHub](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection).
+With network access approved, the owner can test connectivity in a local
+terminal using `ssh -T git@github.com` without pushing commits. Check the
+server fingerprint against official guidance before accepting a new host.
+Stop if it differs. Do not change system settings to bypass the sandbox.
+See GitHub's [SSH authentication guidance](https://docs.github.com/en/authentication/troubleshooting-ssh/error-permission-denied-publickey)
+and [connection test](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/testing-your-ssh-connection).
 
-**Hindari tindakan destruktif.** Reset paksa bisa membuang edit lokal,
-pembersihan Git bisa menghapus file yang belum tercatat, dan force push
-bisa menimpa riwayat tim. Ketiganya dilarang di NetPing. Bila hasil tidak
-sesuai, pertahankan kondisi saat ini dan laporkan perbedaannya.
+**Avoid destructive operations.** A hard reset can discard edits, Git
+cleanup can delete untracked files, and a force-push can overwrite shared
+history. NetPing prohibits all three. If results differ from expectations,
+preserve the current state and report the discrepancy.
 
-## Membaca GitHub setelah push yang disetujui
+## Public release policy
 
-Buka repository tujuan, pastikan label **Private**, pilih branch `main`
-dan buka daftar commit. Cocokkan hash terbaru, urutan pesan, dan daftar
-file dengan laporan lokal. Buka perubahan commit untuk memeriksa contoh
-file yang disetujui. Jika hash berbeda atau file hilang, catat perbedaannya
-dan hentikan pengiriman lanjutan. Tanda pemeriksaan otomatis, jika ada,
-hanya menjelaskan pengujian yang dikonfigurasi. Gunakan juga laporan
-regresi lokal untuk keputusan penerimaan.
+The repository was private during development. The Project Owner authorized
+public visibility for v1.0.0 after a successful security review of all tracked
+files and Git history. Check visibility separately from push status. Confirm
+the approved commit, tag, license, executable, and checksum before publishing.
+
+## Verifying GitHub after an approved push
+
+Open the destination repository, confirm the approved visibility, select
+`main`, and open the commit list. Compare the latest hash, message order,
+and file list with the local report. Inspect the commit diff for a sample
+of approved files. If a hash differs or files are missing, record the
+discrepancy and stop further pushes. Automated check indicators, if present,
+cover only configured tests. Include the local regression report in
+acceptance decisions.

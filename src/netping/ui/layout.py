@@ -1,7 +1,8 @@
-"""Pure, single-cell ASCII layout for the terminal dashboard."""
+"""Pure, single-cell layout for the terminal dashboard."""
 
 from dataclasses import dataclass
 
+from .graph import sample_style, sparkline
 from .. import __version__
 from ..config import Config, DEFAULT_HOSTS
 from ..models import PingStatus
@@ -9,10 +10,14 @@ from ..monitor import MonitorSnapshot
 from ..stats import StatsSnapshot
 
 MIN_WIDTH, MIN_HEIGHT = 100, 8
-_MAIN = (("NOW", 8), ("MIN", 8), ("AVG", 8), ("MAX", 8), ("JITTER", 8),
-         ("LOSS", 7), ("OUT", 5), ("DOWNTIME", 10))
+_COMPACT_STATUS = {
+    "UNREACHABLE": "UNREACH", "DNS_ERROR": "DNS_ERR", "PERM_ERROR": "PERMERR",
+    "SANDBOX_ERROR": "SANDBOX", "LOCAL_ERROR": "LOCAL", "CANCELLED": "CANCEL",
+}
+_MAIN = (("NOW", 7), ("MIN", 7), ("AVG", 7), ("MAX", 7), ("JITTER", 7),
+         ("LOSS", 6), ("OUT", 4), ("DOWNTIME", 8))
 _DETAIL = (("ELIGIBLE", 10), ("RECEIVED", 10), ("LOST", 8), ("LOSS60", 8),
-           ("CURRENT", 12), ("LONGEST", 12))
+           ("CURRENT", 12), ("LONGEST", 12), ("LAST UTC", 8))
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +25,7 @@ class Row:
     text: str
     status: str = ""
     offset: int = 0
+    graph_styles: tuple[str, ...] = ()
 
 
 def duration(seconds: float) -> str:
@@ -51,8 +57,8 @@ def percent(value: float | None) -> str:
 def _rtt(value: float | None) -> str:
     if value is None:
         return "-"
-    text = f"{value:.3f}".rstrip("0").rstrip(".")
-    return text if len(text) <= 8 and (text != "0" or value == 0) else f"{value:.1e}"
+    text = f"{value:.3f}" if 0 < value < 1 else f"{value:.1f}"
+    return text if len(text) <= 7 and (text != "0.000" or value == 0) else f"{value:.1e}"
 
 
 def _values(s: StatsSnapshot, detail: bool) -> tuple[str, ...]:
@@ -77,29 +83,41 @@ def _label(s: StatsSnapshot, view: MonitorSnapshot, config: Config) -> str:
 
 
 def layout(view: MonitorSnapshot, config: Config, height: int, width: int,
-           uptime: float, paused=False, detail=False, page=0) -> list[Row]:
+           uptime: float, paused=False, detail=False, page=0, histories=None, ascii_only=False) -> list[Row]:
     usable = max(0, width - 1)
     if width < MIN_WIDTH or height < MIN_HEIGHT:
         return [Row("Min 100x8 | Q Quit"[:usable])] if height else []
 
     columns = _DETAIL if detail else _MAIN
-    name_width = min(32, usable - 14 - sum(size + 1 for _, size in columns))
+    status_width = 13 if detail else 7
+    available = usable - status_width - 1 - sum(size + 1 for _, size in columns)
+    name_width = min(32, available) if detail else 10
+    graph_width = 0 if detail else available - name_width - 1
+    histories = histories or {}
 
-    def row(name, state, values):
+    def row(name, state, values, history=()):
         if len(name) > name_width:
             name = name[:name_width - 1] + "~"
-        text = f"{name:<{name_width}} {state:<13}"
+        label = state if detail else _COMPACT_STATUS.get(state, state)
+        text = f"{name:<{name_width}} {label:<{status_width}}"
         for value, (_, size) in zip(values, columns):
             text += " " + (value if len(value) <= size else ">" * size).rjust(size)
-        return Row(text, state, name_width + 1)
+        if graph_width:
+            chart = "HISTORY" if state == "STATUS" else sparkline(
+                history, graph_width, config.scale, config.ascii or ascii_only)
+            text += " " + chart
+        styles = ()
+        if graph_width and not config.no_color:
+            styles = tuple(sample_style(s, config.scale) for s in history[-graph_width:])
+        return Row(text, label, name_width + 1, styles)
 
     capacity = height - 5
     count = len(view.targets) + int(view.waiting)
     pages = max(1, (count + capacity - 1) // capacity)
     page = min(page, pages - 1)
     mode = "PAUSED" if paused else "LIVE"
-    title = "DETAIL" if detail else "RTT (ms)"
-    header = (f"NetPing {__version__}   {mode}   Up {duration(uptime)}"
+    title = "DETAIL" if detail else f"RTT (ms)   Scale 0-{config.scale:g}ms"
+    header = (f"NetPing {__version__}   {mode} {view.csv_status}  Up {duration(uptime)}"
               f"   Interval {config.interval:g}s   {title}")
     keys = "P Resume" if paused else "P Pause"
     keys += "   V View   R Reset   Q Quit"
@@ -113,7 +131,11 @@ def layout(view: MonitorSnapshot, config: Config, height: int, width: int,
             rows.append(row("Gateway", "WAITING", ["-"] * len(columns)))
         else:
             s = view.targets[index - int(view.waiting)]
-            rows.append(row(_label(s, view, config), status(s), _values(s, detail)))
+            history = histories.get(s.target, ())
+            values = _values(s, detail)
+            if detail:
+                values += (history[-1].timestamp.strftime("%H:%M:%S") if history else "-",)
+            rows.append(row(_label(s, view, config), status(s), values, history))
     while len(rows) < 6:
         rows.append(Row(""))
     return rows + [rule, Row(keys[:usable])]
