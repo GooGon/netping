@@ -2,7 +2,7 @@
 
 Tahap 1, 2, 2.1 dan implementasi teknis Tahap 3 disetujui oleh Project Owner.
 Tahap 4 **APPROVED**. Tahap 5 **APPROVED**.
-Tahap 6–12 belum dimulai.
+Tahap 6 **APPROVED**. Tahap 7–12 belum dimulai.
 
 ## Hasil uji penerimaan Tahap 3
 
@@ -50,7 +50,7 @@ terpisah dari sasaran performa. Jangan mengubah jaringan untuk simulasi.
 ## Kriteria penerimaan Ultra-wide Compact
 
 Dashboard permanen XFCE Terminal 117×8 menjadi target utama. Minimum
-100 kolom dan 8 baris. Implementasi menunggu tahap UI.
+100 kolom dan 8 baris. Dashboard dasar tersedia sejak Tahap 6. Grafik menunggu Tahap 7.
 
 | Tahap | Pekerjaan dan verifikasi tambahan |
 |---|---|
@@ -200,4 +200,31 @@ CLI, backend dan statistik sebelumnya tetap utuh.
 NP-001 tetap **OPEN — Known Issue**. Regresi penuh dan smoke test memakai
 izin di luar sandbox. Tidak ada investigasi tambahan. Uji rute IPv6 dan
 fallback menggunakan data sintetis. Uji stabilitas jangka panjang menunggu
-Tahap 9. Tahap 6 belum dimulai.
+Tahap 9. Tahap 6 belum dimulai saat review Tahap 5.
+
+## Tahap 6 — APPROVED
+
+FR-601–612 diterapkan melalui CLI dan paket ui. Lihat
+[kontrak dashboard](architecture.md#tahap-6--dashboard-curses).
+
+| Verifikasi | Hasil |
+|---|---|
+| Regresi awal | 64/64 lulus dalam 2,146 detik |
+| Layout dan UI | 13/13 lulus dalam 0,082 detik. Cakupan 100×8, 117×8, 120×8, batas layar, target manual, pause, reset, pergantian view, resize, warna dan shutdown |
+| Regresi akhir | 77/77 lulus dalam 2,542 detik, exit 0 |
+| Terminal semu Linux | Curses asli dengan TERM=xterm-256color, gateway dan probe sintetis. Tiga target, P, V, R, resize hingga 95×7 dan kembali, Q dan SIGINT. Kedua jalur keluar menghasilkan ringkasan, exit 0 dan atribut terminal pulih |
+
+NP-001 tetap **OPEN — Known Issue**. Regresi penuh dijalankan di luar
+sandbox dengan izin. Tahap 7 belum dimulai.
+
+### UAT Tahap 6 di XFCE Terminal
+
+Project Owner menyetujui Tahap 6 setelah menguji langsung dashboard.
+Tata letak 117×8, transparansi latar, warna status, keterbacaan,
+pemantauan waktu nyata, tombol P, V, R dan Q serta perubahan ukuran
+terminal saat aplikasi berjalan lulus UAT. Project Owner tidak menemukan
+kendala visual atau fungsional yang menghalangi persetujuan.
+
+Ringkasan sesi, pemulihan terminal dan penanganan ukuran di bawah minimum
+lulus pengujian otomatis. Ketiganya belum diverifikasi secara terpisah
+dalam UAT langsung.

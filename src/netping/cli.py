@@ -17,7 +17,7 @@ def csv_path(value: str) -> Path:
 def parse_args(argv: Sequence[str] | None = None) -> Config:
     parser = argparse.ArgumentParser(
         prog="netping", allow_abbrev=False,
-        description="NetPing | Tahap 2 hanya memvalidasi konfigurasi monitoring.",
+        description="NetPing | Pemantauan jaringan di terminal interaktif.",
         epilog="Tanpa target: gateway dinamis, 1.1.1.1 dan 8.8.8.8.",
     )
     parser.add_argument("hosts", nargs="*", metavar="HOST", help="alamat IP atau hostname")

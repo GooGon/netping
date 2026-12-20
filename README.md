@@ -1,10 +1,10 @@
 # NetPing 0.1.0
 
 CLI pemantauan jaringan untuk Debian 12, Python 3.11 dan XFCE Terminal.
-CLI Tahap 2 tetap memvalidasi konfigurasi dan menampilkan target. Backend
-Tahap 3 mendukung satu probe. API Python Tahap 5 mendeteksi gateway dan
-memantau beberapa target. CLI belum menjalankan monitoring. Antarmuka
-curses, penulisan CSV dan instalasi belum tersedia.
+Di terminal interaktif, NetPing menjalankan dashboard curses dan mengirim
+ping berulang ke target pilihan. Jika stdin atau stdout bukan terminal,
+CLI hanya memvalidasi konfigurasi dan mencetak daftar target tanpa probe.
+Grafik, penulisan CSV dan instalasi belum tersedia.
 
 ## Jalankan dari akar proyek
 
@@ -17,8 +17,33 @@ PYTHONPATH=src python3 -B -m unittest discover -s tests -v
 ```
 
 Gunakan standard library saja. Opsi `-B` mencegah cache bytecode di NTFS.
-Kode keluar 0 berarti bantuan, versi atau validasi berhasil. Kesalahan argumen
+Kode keluar 0 berarti bantuan, versi, validasi atau sesi selesai normal. Kesalahan argumen
 menghasilkan kode 2 dan pesan di stderr.
+
+## Dashboard Tahap 6
+
+Status **APPROVED** oleh Project Owner.
+
+Gunakan XFCE Terminal 117×8 atau lebih besar. Minimum 100×8. Jika ukuran
+kurang, perbesar jendela. Monitoring tetap berjalan ketika pesan minimum
+ditampilkan. Tiga target bawaan muat dalam delapan baris tanpa scroll.
+
+| Tombol | Fungsi |
+|---|---|
+| P | Bekukan tampilan atau kembali ke data langsung. Probe dan statistik terus berjalan. |
+| V | Ganti tampilan utama dan detail, termasuk ketika dijeda. |
+| R | Mulai statistik baru untuk semua target, termasuk saat dijeda. Uptime aplikasi tidak berubah. |
+| Q atau Ctrl+C | Hentikan monitoring dan tampilkan ringkasan terbaru per target. |
+| PgUp / PgDn | Pindah halaman jika target manual melebihi kapasitas layar. |
+
+Tombol huruf menerima kapital dan huruf kecil. NOW, MIN, AVG, MAX dan
+JITTER dalam ms. LOSS menunjukkan kehilangan paket sesi, OUT jumlah
+gangguan dan DOWNTIME total durasinya. Tampilan detail memuat jumlah
+eligible, diterima, hilang, LOSS60 untuk maksimal 60 probe eligible,
+CURRENT untuk durasi gangguan aktif dan LONGEST untuk gangguan terlama.
+Tanda `-` berarti data belum tersedia, `<1` berarti kurang dari satu ms,
+`~` menandai nama terpotong dan deret `>` menandai angka terlalu lebar.
+Gunakan `--no-color` untuk tampilan monokrom.
 
 ## Target dan opsi
 

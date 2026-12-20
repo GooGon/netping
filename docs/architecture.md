@@ -14,7 +14,7 @@ Keluarga 0 berarti otomatis. Aturan pemilihan target ada di README.
 
 ## Alur runtime yang direncanakan
 
-1. `app.py` mengelola event loop, curses.wrapper dan shutdown. `models.py`
+1. `__main__.py` memanggil `ui/screen.py` untuk event loop, curses.wrapper dan shutdown. `models.py`
    memuat hasil bertipe, timestamp aktual dan status per target.
 2. `gateway.py` membaca rute default via ip route sesuai keluarga dan metrik,
    dengan fallback /proc/net/route untuk IPv4. Periksa ulang gateway dan
@@ -31,7 +31,7 @@ Keluarga 0 berarti otomatis. Aturan pemilihan target ada di README.
    Jangan anggap proses gagal dimulai atau dibatalkan sebagai paket hilang.
 5. `stats.py` menghitung statistik per target sesuai kontrak Tahap 4
    di bawah. Jendela loss 60 sampel eligible terpisah dari histori grafik.
-6. Tampilan dapat menunjukkan STARTING, ONLINE, TIMEOUT dan OFFLINE.
+6. Tampilan dapat menunjukkan UNKNOWN, ONLINE, TIMEOUT dan OFFLINE.
    Outage dimulai pada kegagalan eligible pertama. OFFLINE mengikuti
    ambang konfigurasi. Tetap coba saat offline dan pulih pada balasan pertama.
 7. `ui/screen.py`, `layout.py`, `colors.py` dan `graph.py` menangani curses,
@@ -60,7 +60,7 @@ desain utama. Mode ini tersedia mulai 100 kolom dan 8 baris. Pada tinggi
 8 baris dengan lebar yang memenuhi batas, pilih mode ini secara otomatis.
 Pada ukuran lain pilih layout yang muat berdasarkan lebar dan tinggi.
 
-Contoh susunan dengan data ilustratif dan RTT dalam milidetik. Tiga target
+Konsep grafik Tahap 7 dengan data ilustratif dan RTT dalam milidetik. Tiga target
 bawaan terlihat bersamaan tanpa scrolling. Setiap target memakai satu baris.
 
 ```text
@@ -97,7 +97,7 @@ P Jeda   V Mode   R Reset   Q Keluar
 menjalankan iputils dengan argv terpisah, tanpa shell. Gunakan -n, -c 1,
 -W sesuai timeout, -4 atau -6 jika diminta, lalu -- sebelum target.
 LC_ALL=C hanya berlaku pada child. Argumen tidak sah menghasilkan ValueError.
-CLI masih terpisah. Backend satu probe tidak mengatur jadwal atau status koneksi.
+CLI memanggil monitor melalui UI. Backend satu probe tidak mengatur jadwal atau status koneksi.
 
 `communicate()` menguras kedua pipe bersamaan. Setelah spawn, watchdog
 memberi waktu timeout ditambah satu detik untuk resolusi dan overhead.
@@ -148,7 +148,7 @@ beku dari yang tertua. `reset()` memulai sesi baru.
 Contoh tujuh observasi pada detik 0–6 dengan kegagalan eligible pada
 detik 2–5 memberi loss 4/7 × 100%, satu outage selama 4 detik dan status
 akhir UP. Dashboard 117×8 dapat mengambil loss sesi, status dan RTT dari
-snapshot serta sparkline dari histori. Tampilkan -- untuk nilai kosong.
+snapshot serta sparkline dari histori. Tampilkan `-` untuk nilai kosong.
 
 ## Tahap 5 — deteksi rute dan monitoring
 
@@ -179,4 +179,33 @@ Status **APPROVED** oleh Project Owner.
   StatsSnapshot. Gateway yang tersedia berada di depan. Gunakan
   `monitor.history(target)` untuk salinan histori terbatas target aktif.
   `monitor.reset()` mengganti sesi tanpa mengubah jadwal atau konfigurasi.
-  Hasil probe yang dimulai sebelum reset diabaikan. UI belum terhubung.
+  Hasil probe yang dimulai sebelum reset diabaikan. UI Tahap 6 memakai API ini.
+
+## Tahap 6 — dashboard curses
+
+Status **APPROVED** oleh Project Owner.
+
+- FR-601–602. Setelah parsing argumen, stdin dan stdout harus berupa
+  terminal untuk memulai monitoring. Jalur noninteraktif mempertahankan
+  validasi lama. `curses.wrapper` membungkus satu `asyncio.run` dan
+  `async with Monitor(config)`. Tidak ada event loop atau probe tambahan.
+- FR-603–605. `ui/layout.py` menyusun baris ASCII dari snapshot immutable.
+  Pada 100×8, 117×8 dan 120×8 gunakan header, garis, nama kolom, tiga
+  target, garis dan pintasan. Sisakan kolom terakhir. Nama target adaptif
+  hingga 32 sel. Spesifikasi kolom terpisah dari penulisan curses agar
+  dapat diperluas pada Tahap 7. Status probe lokal didahulukan agar
+  kesalahan lokal terlihat meskipun penghitung OFFLINE tetap tersimpan.
+  Tanpa rute tampilkan WAITING, sebelum probe pertama UNKNOWN.
+- FR-606–610. `ui/screen.py` membaca tombol tanpa blocking setiap 200 ms,
+  terpisah dari interval probe. P menahan snapshot dan uptime di layar.
+  V memilih ringkasan atau detail jika ukuran cukup. R memanggil reset
+  lalu mengambil snapshot baru walau dijeda. Periksa ukuran setiap siklus
+  dan saat KEY_RESIZE. Bila terlalu kecil, tampilkan pesan minimum dan
+  tetap layani P, R dan Q. Halaman tambahan berlaku untuk banyak target.
+- FR-611–612. Q atau SIGINT mengambil snapshot terkini termasuk outage
+  aktif, keluar dari konteks monitor, lalu mengembalikan terminal sebelum
+  mencetak ringkasan. Wrapper juga memulihkan terminal jika terjadi exception.
+  Gunakan warna hijau untuk ONLINE, merah untuk OFFLINE, kuning untuk
+  kegagalan, sian untuk status awal. Latar memakai -1 dengan fallback
+  monokrom. Hanya baris berubah yang digambar ulang, satu doupdate per
+  frame berubah. Penghapusan layar penuh hanya saat inisialisasi atau resize.
