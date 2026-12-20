@@ -1,7 +1,7 @@
 # Roadmap NetPing 0.1.0
 
 Tahap 1, 2, 2.1 dan implementasi teknis Tahap 3 disetujui oleh Project Owner.
-Tahap 4–12 belum dimulai. Tunggu persetujuan Tahap 4.
+Tahap 4 **APPROVED**. Tahap 5–12 belum dimulai.
 
 ## Hasil uji penerimaan Tahap 3
 
@@ -147,8 +147,8 @@ terbatas pada sandbox. Tidak ada pengukuran memori atau deskriptor jangka panjan
 
 ### Pengendalian risiko NP-001
 
-Keputusan teknis untuk Tahap 4 adalah **CONDITIONAL GO**. Implementasi
-belum diizinkan dan menunggu persetujuan eksplisit Project Owner.
+Keputusan awal untuk Tahap 4 adalah **CONDITIONAL GO**. Lihat pembaruan
+di bawah untuk keputusan setelah gejala muncul kembali.
 
 - Batasi Tahap 4 pada statistik dan pelacakan gangguan (outage tracking).
   Gunakan `PingResult` sintetis untuk pengujian statistik. Perubahan backend
@@ -159,3 +159,26 @@ belum diizinkan dan menunggu persetujuan eksplisit Project Owner.
 - Evaluasi ulang risiko NP-001 sebelum integrasi mesin monitoring Tahap 5.
   Pada Tahap 9, ukur stabilitas jangka panjang dan periksa kebocoran memori,
   deskriptor file, task serta proses anak dalam satu sesi panjang.
+
+## NP-001 — pembaruan setelah gejala berulang
+
+Baseline di sandbox mencapai timeout eksternal 12 detik (exit 124).
+Investigasi dibuka kembali. Diagnostik menemukan EPERM pada self-pipe
+asyncio di sandbox. Ada indikasi kuat pengaruh lingkungan, tetapi akar
+penyebab insiden historis tetap UNKNOWN. NP-001 **OPEN — Known Issue**, HIGH sementara,
+UNRESOLVED. Investigasi lanjutan dijeda. Project Owner melaporkan 36/36
+lulus dalam 1,893 detik di XFCE Terminal (exit 0) dan mengizinkan Tahap 4.
+Backend Tahap 3 dipertahankan.
+
+## Tahap 4 — APPROVED
+
+[Kontrak dan aturan](architecture.md#tahap-4--statistik-per-target)
+mengikuti keputusan Project Owner tentang jeda jitter dan ambang OFFLINE.
+
+| Kriteria penerimaan | Bukti |
+|---|---|
+| AC-401–404, 410, 414 | Uji RTT, jitter terputus, batas RTT, loss sesi dan jendela 60, pengecualian error lokal |
+| AC-405–409, 415 | Waktu monotonik sintetis dengan waktu kalender tetap, outage aktif dan selesai, snapshot berulang, ambang OFFLINE |
+| AC-411–413 | Isolasi, reset dan 10.000 probe dengan histori 3, rolling 60, 7.500 diterima, 2.500 hilang, rata-rata 2 ms |
+| AC-416–417 | Uji khusus 14/14 dalam 0,089 detik di sandbox. Regresi lengkap di luar sandbox dengan izin 50/50 dalam 1,950 detik termasuk 15 tes Tahap 2 dan 21 tes Tahap 3. Exit 0, tanpa kegagalan, error, skip atau timeout eksternal |
+| AC-418–421 | Standard library, backend tetap, data untuk 117×8 tersedia. Rendering menunggu Tahap 6–7 dan profil memori jangka panjang menunggu Tahap 9. Tahap 5 belum dimulai |

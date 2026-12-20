@@ -71,3 +71,28 @@ Jika ICMP dibatasi, pertahankan konfigurasi sistem dan catat pesan error.
 
 Lihat [panduan Git dan GitHub untuk Project Owner](docs/git-workflow.md)
 untuk meninjau perubahan dan membedakan izin staging, commit lokal dan push.
+
+## Statistik Tahap 4
+
+Status **APPROVED** oleh Project Owner.
+
+Contoh Python dari akar proyek dengan data sintetis tanpa akses jaringan.
+
+```sh
+PYTHONPATH=src python3 -B - <<'PY'
+from netping.config import Config
+from netping.models import PingResult, PingStatus
+from netping.stats import TargetStats
+
+host = "example.org"
+stats = TargetStats(host, Config(hosts=(host,)))
+stats.update(PingResult(host, PingStatus.TIMEOUT, sent=True, monotonic_timestamp=2))
+s = stats.snapshot(5)
+print(s.state.name, s.offline, s.current_outage_s)  # DOWN False 3
+stats.reset()
+PY
+```
+
+Outage dimulai saat kegagalan eligible pertama. Opsi `--offline-after`
+mengatur kapan OFFLINE aktif. Error lokal tidak mengubah hitungan kegagalan.
+Lihat [kontrak statistik](docs/architecture.md#tahap-4--statistik-per-target).

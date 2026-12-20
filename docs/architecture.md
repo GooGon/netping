@@ -29,17 +29,11 @@ Keluarga 0 berarti otomatis. Aturan pemilihan target ada di README.
    Pisahkan balasan, timeout ICMP, unreachable, DNS, permission, pembatasan
    sandbox terkonfirmasi dan error lokal. EPERM saja tidak membuktikan sandbox.
    Jangan anggap proses gagal dimulai atau dibatalkan sebagai paket hilang.
-5. `stats.py` memperbarui min, rata-rata, maks dan jitter inkremental.
-   Jitter adalah rata-rata selisih absolut RTT sukses berurutan, diputus
-   oleh sampel gagal. Loss sesi dan rolling hanya memakai probe jaringan
-   yang sah. Jendela rolling default 60 sampel terpisah dari history grafik.
-   Tanpa penyebut tampilkan --. Simpan riwayat dalam deque terbatas.
-6. Status STARTING → ONLINE saat sukses, TIMEOUT saat tanpa balasan,
-   OFFLINE setelah ambang gagal jaringan. Tetap coba saat offline dan pulih
-   otomatis pada balasan pertama. Hitung satu outage per episode OFFLINE,
-   ukur dari kegagalan pertama rangkaian hingga sukses berikutnya dengan
-   jam monotonik. Sertakan gangguan aktif dalam total dan durasi terlama
-   saat keluar. Pisahkan status kesalahan lokal dari bukti gangguan jaringan.
+5. `stats.py` menghitung statistik per target sesuai kontrak Tahap 4
+   di bawah. Jendela loss 60 sampel eligible terpisah dari histori grafik.
+6. Tampilan dapat menunjukkan STARTING, ONLINE, TIMEOUT dan OFFLINE.
+   Outage dimulai pada kegagalan eligible pertama. OFFLINE mengikuti
+   ambang konfigurasi. Tetap coba saat offline dan pulih pada balasan pertama.
 7. `ui/screen.py`, `layout.py`, `colors.py` dan `graph.py` menangani curses,
    resize, scroll, warna, fallback ASCII dan mode minimal. Grafik per host
    naik skala segera dan turun bertahap atau memakai skala tetap. Tampilkan
@@ -130,4 +124,28 @@ kosong. Jangan mengganti data hilang dengan nol.
 | CANCELLED | Pembatalan, kecualikan sekalipun pengiriman terbukti |
 
 sent bernilai false bila bukti tidak cukup. Gunakan properti loss_eligible
-untuk memilih penyebut. Tahap 4 perlu memisahkan RTT tepat dari batas RTT.
+untuk memilih penyebut. Tahap 4 memisahkan RTT tepat dari batas RTT.
+
+## Tahap 4 — statistik per target
+
+Status **APPROVED** oleh Project Owner.
+
+Buat satu `TargetStats(target, config)` per target. Panggil `update(result)`
+untuk setiap PingResult, termasuk saat tampilan dijeda. `snapshot(now)`
+menghasilkan StatsSnapshot beku. Berikan waktu monotonik dalam detik
+dari jam yang sama dengan probe. `history` mengembalikan tuple PingResult
+beku dari yang tertua. `reset()` memulai sesi baru.
+
+| Kebutuhan dan aturan | Kontrak |
+|---|---|
+| FR-401–404, BR-401–402, 424, 426 | RTT kini mengikuti probe terbaru. Gagal berarti None. SUCCESS dengan time<1 menyimpan batas eksklusif di current_upper_bound_ms. Min, rata-rata (jumlah dibagi banyaknya RTT eksak) dan maks memakai RTT eksak valid saja. Tanpa data nilainya None. |
+| FR-405, BR-403, 427 | Jitter dalam ms adalah jumlah selisih absolut dibagi banyaknya pasangan RTT eksak bersebelahan. Kegagalan, error lokal dan batas RTT memutus pasangan. Akumulasi lama tetap ada. Tanpa pasangan hasilnya None. Contoh 10, 20, gagal, 100, 104 menghasilkan (10 + 4) / 2 = 7 ms. |
+| FR-406–407, 415, BR-404–406, 422, 425 | Hanya loss_eligible menambah penyebut. SUCCESS termasuk batas RTT dihitung diterima, sisanya hilang. Loss = hilang / eligible × 100% untuk sesi dan 60 probe eligible terakhir secara terpisah. Tanpa penyebut hasilnya None. Tidak ada pembulatan tampilan. |
+| FR-408–409, BR-407–409, 417–423 | Awalnya UNKNOWN. SUCCESS eligible menuju UP dan menolkan consecutive_failures. Kegagalan eligible pertama dari UNKNOWN atau UP menuju DOWN dan menambah outage_count sekali. Kegagalan berikutnya tetap DOWN. offline aktif saat consecutive_failures mencapai offline_after. Hasil noneligible hanya memperbarui informasi probe, histori dan kesinambungan RTT. last_status terpisah dari state. |
+| FR-410–412, 416, BR-410, 430, 432 | Durasi adalah selisih monotonic_timestamp pemulihan dan kegagalan pertama. Untuk outage aktif gunakan now. Tanpa outage aktif durasi kini nol. Total menjumlahkan episode selesai dan aktif, terlama mengambil maksimum keduanya. Snapshot tidak mengubah sesi. Durasi mengestimasi gangguan berdasarkan observasi. Target berbeda, waktu tidak berhingga atau waktu sebelum observasi terakhir ditolak dengan ValueError sebelum perubahan. Waktu sama diterima. |
+| FR-413–414, BR-411–416, 428–429, 431 | Dua deque membatasi histori ke Config.history dan jendela loss ke 60. Sampel tertua keluar saat penuh. Akumulator sesi tetap utuh. Update dan snapshot O(1), salinan histori O(n) sesuai jumlah sampel tersimpan. Reset membersihkan semua penghitung, akumulator, probe, jendela dan outage, kembali UNKNOWN dengan target dan konfigurasi tetap. Modul hanya memakai standard library tanpa jaringan, subprocess atau UI. |
+
+Contoh tujuh observasi pada detik 0–6 dengan kegagalan eligible pada
+detik 2–5 memberi loss 4/7 × 100%, satu outage selama 4 detik dan status
+akhir UP. Dashboard 117×8 dapat mengambil loss sesi, status dan RTT dari
+snapshot serta sparkline dari histori. Tampilkan -- untuk nilai kosong.
